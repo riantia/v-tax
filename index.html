@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Pajak Kendaraan Bermotor - Direktorat Aset UNESA</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Datalabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <!-- SheetJS XLSX Library -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        unesa: {
+                            navy: '#002B49',
+                            blue: '#005691',
+                            gold: '#FFC72C',
+                            accent: '#0084C8',
+                            lightBg: '#F4F7FA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F4F7FA; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; color: black; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-unesa-navy text-white shadow-lg sticky top-0 z-30 border-b-4 border-unesa-gold">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center space-x-3">
+                    <!-- Logo UNESA -->
+                    <div class="w-12 h-12 flex items-center justify-center shrink-0">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/4/4b/Logo_Universitas_Negeri_Surabaya.png" 
+                             alt="Logo UNESA" 
+                             onerror="this.onerror=null; this.src='https://placehold.co/48x48/002B49/FFC72C?text=UNESA';"
+                             class="w-full h-full object-contain drop-shadow-md">
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold tracking-widest text-unesa-gold uppercase flex items-center gap-1.5 mb-1">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>UNESA V-TAX</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-unesa-gold text-unesa-navy text-xs font-bold px-2 py-0.5 rounded shadow-sm uppercase tracking-wide">Direktorat Aset</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <div class="bg-slate-800/80 border border-slate-600/50 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-100 flex items-center gap-2 shadow-sm print-only" style="display: flex !important;">
+                        <i class="fa-solid fa-calendar-day text-unesa-gold"></i>
+                        <span id="header-current-date">Rabu, 19 Agustus 2026</span>
+                    </div>
+                    <button onclick="openAddVehicleModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow transition-all no-print">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>Tambah Kendaraan</span>
+                    </button>
+                    <button onclick="openBatchEmailModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow transition-all">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Kirim Notifikasi Gmail</span>
+                    </button>
+                    <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white font-medium px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shadow transition-all">
+                        <i class="fa-solid fa-print"></i>
+                        <span class="hidden sm:inline">Cetak</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Card 1: Total Kendaraan -->
+            <div onclick="filterByKpiStatus('')" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 relative overflow-hidden transition-all hover:shadow-md cursor-pointer hover:border-unesa-blue group" title="Klik untuk menampilkan semua kendaraan">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-unesa-blue transition-colors">Total Kendaraan</p>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1" id="kpi-total-units">52</h3>
+                        <p class="text-[10px] text-slate-500 mt-1"><i class="fa-solid fa-shield-halved text-blue-500 mr-1"></i>Kendaraan Unesa</p>
+                    </div>
+                    <div class="w-10 h-10 bg-blue-50 text-unesa-blue rounded-lg flex items-center justify-center text-lg font-bold group-hover:bg-unesa-blue group-hover:text-white transition-all">
+                        <i class="fa-solid fa-car"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Total Pajak</span>
+                    <span class="font-bold text-slate-800" id="kpi-total-tax">Rp0</span>
+                </div>
+            </div>
+
+            <!-- Card 2: Kendaraan Terlambat -->
+            <div onclick="filterByKpiStatus('Terlambat')" class="bg-white rounded-xl shadow-sm border border-red-200 p-4 relative overflow-hidden transition-all hover:shadow-md cursor-pointer hover:border-red-400 group" title="Klik untuk memfilter Kendaraan Terlambat Bayar">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-red-600">Terlambat Bayar</p>
+                        <h3 class="text-2xl font-bold text-red-600 mt-1" id="kpi-overdue-units">0</h3>
+                        <p class="text-[10px] text-red-500 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Perlu Tindakan Segera</p>
+                    </div>
+                    <div class="w-10 h-10 bg-red-50 text-red-600 rounded-lg flex items-center justify-center text-lg font-bold group-hover:bg-red-600 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Estimasi Tunggakan</span>
+                    <span class="font-bold text-red-600" id="kpi-overdue-tax">Rp0</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Mendekati Jatuh Tempo (H-14) -->
+            <div onclick="filterByKpiStatus('Mendekati H-14')" class="bg-white rounded-xl shadow-sm border border-amber-200 p-4 relative overflow-hidden transition-all hover:shadow-md cursor-pointer hover:border-amber-400 group" title="Klik untuk memfilter Mendekati H-14">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Mendekati H-14</p>
+                        <h3 class="text-2xl font-bold text-amber-600 mt-1" id="kpi-warning-units">0</h3>
+                        <p class="text-[10px] text-amber-600 mt-1"><i class="fa-solid fa-bell mr-1"></i>Segera Jatuh Tempo</p>
+                    </div>
+                    <div class="w-10 h-10 bg-amber-50 text-amber-500 rounded-lg flex items-center justify-center text-lg font-bold group-hover:bg-amber-500 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Persiapan Dana</span>
+                    <span class="font-bold text-amber-600" id="kpi-warning-tax">Rp0</span>
+                </div>
+            </div>
+
+            <!-- Card 4: Kendaraan Tersisa -->
+            <div onclick="filterByKpiStatus('Aman')" class="bg-white rounded-xl shadow-sm border border-emerald-200 p-4 relative overflow-hidden transition-all hover:shadow-md cursor-pointer hover:border-emerald-400 group" title="Klik untuk memfilter Masa Pajak Aman">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Masa Pajak Aman</p>
+                        <h3 class="text-2xl font-bold text-emerald-600 mt-1" id="kpi-remaining-units">0</h3>
+                        <p class="text-[10px] text-emerald-600 mt-1"><i class="fa-solid fa-circle-check mr-1"></i>Lebih dari 14 Hari</p>
+                    </div>
+                    <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center text-lg font-bold group-hover:bg-emerald-600 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Nilai Pajak</span>
+                    <span class="font-bold text-emerald-700" id="kpi-remaining-tax">Rp0</span>
+                </div>
+            </div>
+
+            <!-- Card 5: Total Perlu Diproses -->
+            <div onclick="filterByKpiStatus('Urgent')" class="bg-rose-50 rounded-xl shadow-sm border border-rose-200 p-4 relative overflow-hidden transition-all hover:shadow-md cursor-pointer hover:border-rose-400 group" title="Klik untuk memfilter Total Perlu Diproses (Terlambat + H-14)">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-800 group-hover:text-rose-600 transition-colors">Total Perlu Diproses</p>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1" id="kpi-urgent-units">0</h3>
+                        <p class="text-[10px] text-slate-800 mt-1"><i class="fa-solid fa-bolt text-rose-500 mr-1"></i>Terlambat & H-14</p>
+                    </div>
+                    <div class="w-10 h-10 bg-rose-200 text-rose-600 rounded-lg flex items-center justify-center text-lg font-bold group-hover:bg-rose-600 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-rose-200 flex items-center justify-between text-xs">
+                    <span class="text-slate-800 font-semibold">Total Dana</span>
+                    <span class="font-extrabold text-slate-900 bg-rose-200 px-2.5 py-1 rounded shadow-sm" id="kpi-urgent-tax">Rp0</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Distribution Chart -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-unesa-blue"></i>
+                        Komposisi Jenis Kendaraan
+                    </h3>
+                    <span class="text-xs bg-unesa-navy text-unesa-gold font-bold px-2.5 py-1 rounded-lg border border-unesa-gold/30 shadow-sm" id="badge-total-komposisi">
+                        Total 52 Kendaraan
+                    </span>
+                </div>
+                <div class="relative h-56 w-full">
+                    <canvas id="typeChart"></canvas>
+                </div>
+                <div class="mt-3 text-[11px] text-slate-500 text-center border-t border-slate-100 pt-2">
+                    Visualisasi persentase jenis kendaraan dinas operasional UNESA
+                </div>
+            </div>
+
+            <!-- Tax Status Chart -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-chart-column text-unesa-blue"></i>
+                        Status Keterlambatan & Beban Pajak
+                    </h3>
+                    <span class="text-[10px] text-slate-500 font-semibold bg-slate-100 px-2 py-1 rounded">Update Real-time</span>
+                </div>
+                <div class="relative h-56 w-full">
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div class="mt-3 text-[11px] text-slate-500 text-center border-t border-slate-100 pt-2">
+                    Estimasi beban pajak berdasarkan status keterlambatan (Merah, Kuning, Hijau)
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 no-print space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+                
+                <!-- Plate Search Input with Autocomplete -->
+                <div class="relative flex-1">
+                    <label for="plate-search" class="block text-xs font-semibold text-slate-600 mb-1">
+                        <i class="fa-solid fa-magnifying-glass text-unesa-blue mr-1"></i>Cari Plat / Merk / No Rangka:
+                    </label>
+                    <div class="relative">
+                        <input type="text" id="plate-search" 
+                               placeholder="Ketik L 4163 GP, Zenix..." 
+                               onkeyup="handlePlateSearch(this.value)"
+                               onfocus="showPlateSuggestions()"
+                               class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-unesa-blue focus:bg-white transition-all">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-id-card"></i>
+                        </div>
+                        <button onclick="clearSearch()" id="btn-clear-search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Dynamic Auto-suggest dropdown -->
+                    <div id="plate-suggestions" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-xl z-20 max-h-56 overflow-y-auto custom-scrollbar">
+                    </div>
+                </div>
+
+                <!-- Dropdown Filters -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:w-auto flex-1">
+                    <!-- Filter Jenis Kendaraan -->
+                    <div>
+                        <label for="filter-jenis" class="block text-xs font-semibold text-slate-600 mb-1">
+                            <i class="fa-solid fa-filter text-unesa-blue mr-1"></i>Jenis Kendaraan:
+                        </label>
+                        <select id="filter-jenis" onchange="applyFilters()" class="w-full py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-unesa-blue">
+                            <option value="">Semua Jenis</option>
+                            <option value="Sepeda Motor">Sepeda Motor</option>
+                            <option value="Station Wagon">Station Wagon</option>
+                            <option value="Mini Bus (Penumpang 14 Orang Kebawah)">Mini Bus (&le;14 Orang)</option>
+                            <option value="Micro Bus (Penumpang 15 S/D 29 Orang)">Micro Bus (15-29 Orang)</option>
+                            <option value="Pick Up">Pick Up</option>
+                            <option value="Truck + Attachment">Truck + Attachment</option>
+                            <option value="Mobil Penumpang">Mobil Penumpang</option>
+                            <option value="Jeep">Jeep</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter Status -->
+                    <div>
+                        <label for="filter-status" class="block text-xs font-semibold text-slate-600 mb-1">
+                            <i class="fa-solid fa-traffic-light text-amber-500 mr-1"></i>Status Keterlambatan:
+                        </label>
+                        <select id="filter-status" onchange="applyFilters()" class="w-full py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-unesa-blue">
+                            <option value="">Semua Status</option>
+                            <option value="Terlambat">🚨 Terlambat Bayar Pajak</option>
+                            <option value="Mendekati H-14">⚠️ Mendekati H-14</option>
+                            <option value="Urgent">⚡ Total Perlu Diproses (Terlambat & H-14)</option>
+                            <option value="Aman">✅ Masa Pajak Aman (>14 Hari)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Export & Action Buttons -->
+                <div class="flex items-end gap-2 pt-1 lg:pt-0">
+                    <button onclick="resetFilters()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-all" title="Reset Filter Tabel">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span class="hidden sm:inline">Reset Filter</span>
+                    </button>
+                    <button onclick="manualSaveMasterData()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 shadow transition-all" title="Simpan Perubahan Data Master">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span class="hidden sm:inline">Simpan Data</span>
+                    </button>
+                    <button onclick="exportToExcel()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 shadow transition-all">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span class="hidden sm:inline">Ekspor</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Filter Badges -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-3 gap-2">
+                <div>
+                    Menampilkan <span id="displayed-count" class="font-bold text-slate-800">52</span> dari <span id="total-count" class="font-bold text-slate-800">52</span> data kendaraan
+                </div>
+                <div id="active-filter-pills" class="flex flex-wrap items-center gap-1.5">
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-unesa-blue"></i>
+                        Tabel Pajak Kendaraan Dinas Direktorat Aset
+                    </h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-xs no-print">
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-500 font-medium">Tampilkan:</span>
+                        <select id="page-size" onchange="changePageSize(this.value)" class="py-1.5 px-2 border border-slate-300 rounded-md text-xs bg-white font-medium focus:ring-2 focus:ring-unesa-blue outline-none">
+                            <option value="10">10 Baris</option>
+                            <option value="25" selected>25 Baris</option>
+                            <option value="50">50 Baris</option>
+                            <option value="100">Semua</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-unesa-navy text-white uppercase font-semibold tracking-wider text-[11px]">
+                            <th class="py-3 px-3 text-center border-b border-slate-700 w-12">No</th>
+                            <th class="py-3 px-3 border-b border-slate-700">Jenis Kendaraan</th>
+                            <th class="py-3 px-3 border-b border-slate-700 font-mono">Plat Nomor</th>
+                            <th class="py-3 px-3 border-b border-slate-700">No Rangka</th>
+                            <th class="py-3 px-3 border-b border-slate-700 min-w-[180px]">Tipe / Merk</th>
+                            <th class="py-3 px-3 border-b border-slate-700 text-center">Jatuh Tempo</th>
+                            <th class="py-3 px-3 border-b border-slate-700 min-w-[170px]">Status Keterlambatan</th>
+                            <th class="py-3 px-3 border-b border-slate-700 text-right">Total Pajak Terakhir</th>
+                            <th class="py-3 px-3 border-b border-slate-700 text-center no-print min-w-[90px]">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehicle-table-body" class="divide-y divide-slate-200 bg-white">
+                        <!-- Dynamic Rows Injected by JavaScript -->
+                    </tbody>
+                    <tfoot class="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-800 text-xs">
+                        <tr>
+                            <td colspan="7" class="py-3 px-4 text-right">TOTAL PAJAK TERAKHIR (DARI DATA FILTERED):</td>
+                            <td class="py-3 px-3 text-right text-unesa-navy text-sm font-extrabold font-mono" id="table-sum-tax">Rp0</td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Table Pagination -->
+            <div class="p-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 no-print">
+                <div id="pagination-info">
+                    Menampilkan 1 hingga 25 data
+                </div>
+                <div class="flex items-center space-x-1" id="pagination-controls">
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-unesa-navy text-white border-t border-slate-700 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-300 space-y-1">
+            <p class="font-semibold">&copy; 2026 Direktorat Aset Universitas Negeri Surabaya (UNESA)</p>
+            <p class="text-slate-400">Pengingat Pajak Kendaraan Otomatis &bull; Email Pengirim: <span class="text-unesa-gold">hariantiagustin@unesa.ac.id</span></p>
+        </div>
+    </footer>
+
+    <!-- Email Modal -->
+    <div id="emailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <div class="bg-unesa-navy text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-900 flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">Kirim Pengingat Notifikasi Gmail</h3>
+                        <p class="text-xs text-slate-300">Direktorat Aset Universitas Negeri Surabaya</p>
+                    </div>
+                </div>
+                <button onclick="closeEmailModal()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 overflow-y-auto custom-scrollbar flex-grow text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Email Pengirim</label>
+                        <input type="email" id="modal-from" value="hariantiagustin@unesa.ac.id" readonly class="w-full p-2 bg-slate-100 border border-slate-300 rounded-lg text-slate-600 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Email Penerima</label>
+                        <input type="email" id="modal-to" value="" oninput="updateEmailDraft()" placeholder="Ketik email penerima..." class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 font-mono focus:ring-2 focus:ring-unesa-blue">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Subjek Email</label>
+                    <input type="text" id="modal-subject" value="[PENGINGAT PAJAK] Laporan Pajak Kendaraan Dinas Direktorat Aset UNESA" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 font-semibold focus:ring-2 focus:ring-unesa-blue">
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Pratinjau Isi Draf Email</label>
+                    <textarea id="modal-body" rows="10" class="w-full p-3 bg-slate-900 text-amber-300 font-mono text-[11px] rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 leading-relaxed custom-scrollbar"></textarea>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                <button onclick="copyEmailText()" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>Salin Teks</span>
+                </button>
+                <div class="flex items-center space-x-2">
+                    <button onclick="closeEmailModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs transition-all">
+                        Batal
+                    </button>
+                    <button onclick="triggerSimulatedSend()" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-xs shadow transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Buka Draf Email</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CRUD Modal (Edit & Tambah Data) -->
+    <div id="crudModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <div class="bg-unesa-navy text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-unesa-gold text-unesa-navy flex items-center justify-center font-bold">
+                        <i id="crud-modal-icon" class="fa-solid fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h3 id="crud-modal-title" class="font-bold text-base">Edit Data Pajak Kendaraan</h3>
+                        <p class="text-xs text-slate-300">Direktorat Aset Universitas Negeri Surabaya</p>
+                    </div>
+                </div>
+                <button onclick="closeCrudModal()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="crudForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4 overflow-y-auto custom-scrollbar flex-grow text-xs">
+                <input type="hidden" id="edit-vehicle-no" value="">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Jenis Kendaraan *</label>
+                        <select id="form-jenis" required class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-unesa-blue">
+                            <option value="Sepeda Motor">Sepeda Motor</option>
+                            <option value="Station Wagon">Station Wagon</option>
+                            <option value="Mini Bus (Penumpang 14 Orang Kebawah)">Mini Bus (&le;14 Orang)</option>
+                            <option value="Micro Bus (Penumpang 15 S/D 29 Orang)">Micro Bus (15-29 Orang)</option>
+                            <option value="Pick Up">Pick Up</option>
+                            <option value="Truck + Attachment">Truck + Attachment</option>
+                            <option value="Mobil Penumpang">Mobil Penumpang</option>
+                            <option value="Jeep">Jeep</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Plat Nomor *</label>
+                        <input type="text" id="form-plat" placeholder="misal: L 1234 ABC" required 
+                               class="w-full p-2 uppercase font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-unesa-blue">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Nomor Rangka</label>
+                        <input type="text" id="form-rangka" placeholder="misal: MH1HB711..." 
+                               class="w-full p-2 font-mono bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-unesa-blue">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tipe / Merk *</label>
+                        <input type="text" id="form-merk" placeholder="misal: Toyota Innova Zenix" required 
+                               class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-unesa-blue">
+                    </div>
+                </div>
+
+                <div class="p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-3">
+                    <div class="flex items-center gap-2 text-amber-900 font-bold text-xs border-b border-amber-200 pb-2">
+                        <i class="fa-solid fa-calendar-check text-amber-600"></i>
+                        <span>Edit Jatuh Tempo & Nilai Pajak Kendaraan</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Tanggal Jatuh Tempo Pada *</label>
+                            <input type="date" id="form-jatuh-tempo" required 
+                                   class="w-full p-2 bg-white border border-amber-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-1">Total Pajak Terakhir (Rp) *</label>
+                            <input type="number" id="form-pajak" min="0" step="500" placeholder="misal: 5500000" required 
+                                   class="w-full p-2 bg-white font-mono font-bold border border-amber-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end space-x-2">
+                    <button type="button" onclick="closeCrudModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg transition-all">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-unesa-navy hover:bg-unesa-blue text-white font-bold rounded-lg shadow transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Simpan Data</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none border border-slate-700">
+        <div id="toast-icon" class="text-amber-400 text-lg">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <div class="text-xs">
+            <p id="toast-title" class="font-bold">Notifikasi</p>
+            <p id="toast-message" class="text-slate-300">Pesan sukses disini.</p>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const STORAGE_KEY = 'unesa_vehicle_tax_master_v3';
+        let rawVehicles = [];
+        let filteredData = [];
+        let currentPage = 1;
+        let pageSize = 25;
+        let chartTypeInstance = null;
+        let chartStatusInstance = null;
+
+        // Dataset Presisi 52 Kendaraan UNESA Sesuai Tabel Terbaru
+        const defaultVehicles = [
+            { no: 1, jenis: "Sepeda Motor", plat: "L 4163 GP", rangka: "MH1HB71198K442153", merk: "Honda (Hitam) Fit X", jatuhTempo: "16-Mei-2022", pajak: 117000 },
+            { no: 2, jenis: "Sepeda Motor", plat: "L 6539 AP", rangka: "MGRVR15TAEL203250", merk: "VIAR KARYA", jatuhTempo: "28-Jun-2023", pajak: 123000 },
+            { no: 3, jenis: "Sepeda Motor", plat: "L 5361 GP", rangka: "MH1JF2129HK087057", merk: "HONDA D1B02N26L2 AT", jatuhTempo: "14-Des-2026", pajak: 117500 },
+            { no: 4, jenis: "Sepeda Motor", plat: "L 6078 BP", rangka: "MH3SEF520LJ025846", merk: "Yamaha Freego s warna Merah Autometik", jatuhTempo: "17-Des-2026", pajak: 289000 },
+            { no: 5, jenis: "Sepeda Motor", plat: "L 6426 DAV", rangka: "MH3SG9310RK043011", merk: "Yamaha Nmax Neo S (keyless)", jatuhTempo: "24-Des-2026", pajak: 359500 },
+            { no: 6, jenis: "Sepeda Motor", plat: "L 6427 DAV", rangka: "MH3SG8840RJ012574", merk: "Yamaha Lexi Standard (pakai kunci) + custom", jatuhTempo: "24-Des-2026", pajak: 259500 },
+            { no: 7, jenis: "Sepeda Motor", plat: "L 6428 DAV", rangka: "MH3SG8840RJ011232", merk: "Yamaha Lexi Standard (pakai kunci)", jatuhTempo: "24-Des-2026", pajak: 259500 },
+            { no: 8, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1021 DAI", rangka: "MHFAAAA8N0001892", merk: "Innova Zenix 2.0 V CVT Mobile Crane", jatuhTempo: "21-Jul-2027", pajak: 5551000 },
+            { no: 9, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1880 DAE", rangka: "JTNGF3DH0J8020195", merk: "TOYOTA ALPART 2,5 G A/T (L 1880 DAE)", jatuhTempo: "06-Feb-2027", pajak: 13175500 },
+            { no: 10, jenis: "Sepeda Motor", plat: "L 3237 DAX", rangka: "-", merk: "Yamaha WR155R 155cc Engine Warna Biru", jatuhTempo: "19-Feb-2027", pajak: 378500 },
+            { no: 11, jenis: "Sepeda Motor", plat: "L 3238 DAX", rangka: "-", merk: "Yamaha WR155R 155cc Engine Warna Biru", jatuhTempo: "19-Feb-2027", pajak: 378500 },
+            { no: 12, jenis: "Micro Bus (Penumpang 15 S/D 29 Orang)", plat: "L 7791 AP", rangka: "MJEC1JG41K5182743", merk: "HINO MICROBUS", jatuhTempo: "21-Mar-2027", pajak: 1503000 },
+            { no: 13, jenis: "Pick Up", plat: "L 9525 GP", rangka: "MHMLOPU39HK212218", merk: "Mitsubishi (L300)", jatuhTempo: "02-Mei-2027", pajak: 879000 },
+            { no: 14, jenis: "Sepeda Motor", plat: "L 4162 GP", rangka: "MH1HB71158K433269", merk: "Honda (Hitam) Fit X", jatuhTempo: "16-Mei-2027", pajak: 93000 },
+            { no: 15, jenis: "Micro Bus (Penumpang 15 S/D 29 Orang)", plat: "L 7110 DH", rangka: "MHCN1R81LRJ129175", merk: "Bus Medium Operasional UNESA ISUZU NQR", jatuhTempo: "16-Mei-2027", pajak: 4349000 },
+            { no: 16, jenis: "Micro Bus (Penumpang 15 S/D 29 Orang)", plat: "L 7111 DH", rangka: "MHCN1R81LRJ128833", merk: "Bus Medium Operasional UNESA ISUZU NQR", jatuhTempo: "16-Mei-2027", pajak: 4349000 },
+            { no: 17, jenis: "Truck + Attachment", plat: "L 9528 GP", rangka: "MHMFE74P4HK085737", merk: "Mitsubhisi", jatuhTempo: "23-Mei-2027", pajak: 1861000 },
+            { no: 18, jenis: "Pick Up", plat: "L 8208 VE", rangka: "MK2LOPUMZPJ006543", merk: "Mitsubihsi L300 FB-R (4X2)", jatuhTempo: "28-Jun-2027", pajak: 2376000 },
+            { no: 19, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1040 DAR", rangka: "MHFAAAA4P0013508", merk: "Innova Zenix 2.0 V CVT Gasoline", jatuhTempo: "21-Jul-2027", pajak: 5502000 },
+            { no: 20, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1042 DAR", rangka: "MHKAA1BY5PK029296", merk: "Avanza E 1.3 CVT", jatuhTempo: "21-Jul-2027", pajak: 2950500 },
+            { no: 21, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1041 DAR", rangka: "MHKAA1BY5PK030335", merk: "Avanza E 1.3 CVT", jatuhTempo: "21-Jul-2027", pajak: 2950500 },
+            { no: 22, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1135 DAR", rangka: "MHFAAAA0P0014204", merk: "Innova Zenix 2.0 V CVT Gasoline", jatuhTempo: "27-Jul-2027", pajak: 5502000 },
+            { no: 23, jenis: "Sepeda Motor", plat: "L 4751 GP", rangka: "MH1JBG118DK132006", merk: "Honda Supra X 125F1", jatuhTempo: "31-Jul-2027", pajak: 111500 },
+            { no: 24, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1377 DAR", rangka: "MHFAAAA5P0013937", merk: "Innova Zenix 2.0 V CVT Gasoline", jatuhTempo: "10-Agu-2026", pajak: 5502000 },
+            { no: 25, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1376 DAR", rangka: "MHFAAAA5P0014166", merk: "Innova Zenix 2.0 V CVT Gasoline", jatuhTempo: "10-Agu-2026", pajak: 5502000 },
+            { no: 26, jenis: "Sepeda Motor", plat: "L 4502 GP", rangka: "MH1JBE318BK065650", merk: "Honda Revo CW", jatuhTempo: "25-Agu-2026", pajak: 93000 },
+            { no: 27, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1807 CP", rangka: "MHFGW8EMOK1025585", merk: "TOYOTA KIJANG INNOVA .0", jatuhTempo: "31-Agu-2026", pajak: 1592500 },
+            { no: 28, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1499 DAO", rangka: "MHKAB1BY4PK063940", merk: "Avanza E 1.5 CVT", jatuhTempo: "19-Sep-2026", pajak: 3218500 },
+            { no: 29, jenis: "Sepeda Motor", plat: "L 4247 GP", rangka: "MH1JB81109K453471", merk: "Honda Supra X 125 TD (Merah)", jatuhTempo: "28-Sep-2026", pajak: 105500 },
+            { no: 30, jenis: "Micro Bus (Penumpang 15 S/D 29 Orang)", plat: "L 7073 DH", rangka: "JT2A9CP676005823", merk: "Hiace Premio (L 7073 DH)", jatuhTempo: "09-Okt-2026", pajak: 8036000 },
+            { no: 31, jenis: "Sepeda Motor", plat: "L 4663 GP", rangka: "MH1JBG11XCK082398", merk: "Honda Supra X125", jatuhTempo: "23-Okt-2026", pajak: 110500 },
+            { no: 32, jenis: "Sepeda Motor", plat: "L 2285 BP", rangka: "-", merk: "Honda Revo 110", jatuhTempo: "27-Okt-2026", pajak: 94000 },
+            { no: 33, jenis: "Jeep", plat: "L 1503 DBA", rangka: "MHFAA8GS9R0921318", merk: "Fortuner 2.8 VRZ GR Aero Package 1", jatuhTempo: "18-Nov-2026", pajak: 7830000 },
+            { no: 34, jenis: "Sepeda Motor", plat: "L 4630 VP", rangka: "MH1KC811XHK170642", merk: "Yamaha Jupiter Z1", jatuhTempo: "20-Nov-2026", pajak: 103000 },
+            { no: 35, jenis: "Sepeda Motor", plat: "L 4632 VP", rangka: "MH3SE9010HJ293264", merk: "YAMAHA 2 SX", jatuhTempo: "20-Nov-2026", pajak: 106500 },
+            { no: 36, jenis: "Sepeda Motor", plat: "L 4631 VP", rangka: "MH3SE9010HJ309675", merk: "YAMAHA 2 SX", jatuhTempo: "20-Nov-2026", pajak: 97500 },
+            { no: 37, jenis: "Micro Bus (Penumpang 15 S/D 29 Orang)", plat: "L 7080 DH", rangka: "JT2A9CPXR6006005", merk: "HiAce 1.8 M/T (GDH 321R-EDFDYD)", jatuhTempo: "20-Nov-2026", pajak: 7998500 },
+            { no: 38, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1544 DBA", rangka: "JTNAFAAH3R8003367", merk: "Alphard 2.5 G CVT Non Premium", jatuhTempo: "20-Nov-2026", pajak: 18665500 },
+            { no: 39, jenis: "Sepeda Motor", plat: "L 4667 GP", rangka: "MH1JB8112CK825156", merk: "Honda Supra X125", jatuhTempo: "22-Nov-2026", pajak: 106500 },
+            { no: 40, jenis: "Sepeda Motor", plat: "L 2297 CP", rangka: "MH3SEF310MJ242808", merk: "YAMAHA LEXI", jatuhTempo: "26-Nov-2026", pajak: 122500 },
+            { no: 41, jenis: "Micro Bus (Penumpang 15 S/D 29 Orang)", plat: "L 7086 DH", rangka: "JT2A9CP9R6006108", merk: "NEW HIACE PREMIO MODIFIKASI VIP", jatuhTempo: "09-Des-2026", pajak: 7998500 },
+            { no: 42, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1931 DBO", rangka: "MHKAA1BY9SJ002827", merk: "TOYOTA AVANZA 1.3 E CVT", jatuhTempo: "30-Des-2026", pajak: 3152000 },
+            { no: 43, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1932 DBO", rangka: "MHKAA1BY4SJ007658", merk: "TOYOTA AVANZA 1.3 E CVT", jatuhTempo: "30-Des-2026", pajak: 3152000 },
+            { no: 44, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1512 JP", rangka: "MHFM1BA3J7K067788", merk: "Toyota Avanza (Hitam)", jatuhTempo: "05-Jan-2027", pajak: 632000 },
+            { no: 45, jenis: "Sepeda Motor", plat: "L 6714 DAS", rangka: "MGRVR15TARL404626", merk: "Viar Karya 200L (Pusat)", jatuhTempo: "11-Jan-2027", pajak: 313500 },
+            { no: 46, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1513 HP", rangka: "MHFM1BA3J8K070048", merk: "Toyota Avanza (Hitam)", jatuhTempo: "18-Jan-2027", pajak: 663500 },
+            { no: 47, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1020 DAI", rangka: "MHFAAAA3N0002691", merk: "Innova Zenix 2.0 V CVT Mobile Crane", jatuhTempo: "27-Jan-2027", pajak: 5451000 },
+            { no: 48, jenis: "Mini Bus (Penumpang 14 Orang Kebawah)", plat: "L 1019 DAI", rangka: "MHFAAAA1N0003063", merk: "Innova Zenix 2.0 V CVT Mobile Crane", jatuhTempo: "27-Jan-2027", pajak: 5451000 },
+            { no: 49, jenis: "Sepeda Motor", plat: "L 4880 BP", rangka: "MH3SEF20KJO15484", merk: "Yamaha Freego s warna Merah Autometik", jatuhTempo: "29-Jan-2027", pajak: 103500 },
+            { no: 50, jenis: "Sepeda Motor", plat: "L 4576 GP", rangka: "MH1JB811XCK772433", merk: "Honda NF125TD Supra X", jatuhTempo: "17-Mar-2027", pajak: 98500 },
+            { no: 51, jenis: "Sepeda Motor", plat: "L 2761 DAY", rangka: "MGRVR20TARL409318", merk: "Viar Karya 200L (BPU)", jatuhTempo: "30-Apr-2027", pajak: 331500 },
+            { no: 52, jenis: "Sepeda Motor", plat: "L 4736 GP", rangka: "MH1JB9136DK251086", merk: "Honda Supra X 125 TR", jatuhTempo: "17-Jun-2027", pajak: 105000 }
+        ];
+
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number || 0);
+        }
+
+        function parseDate(str) {
+            if (!str) return new Date();
+            if (str.includes('-')) {
+                const parts = str.split('-');
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        return new Date(parts[0], parseInt(parts[1]) - 1, parts[2]);
+                    }
+                    const day = parseInt(parts[0]);
+                    const year = parseInt(parts[2]);
+                    const monthMap = {
+                        'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'Mei': 4, 'Jun': 5,
+                        'Jul': 6, 'Agu': 7, 'Aug': 7, 'Sep': 8, 'Okt': 9, 'Oct': 9, 'Nov': 10, 'Des': 11, 'Dec': 11
+                    };
+                    let month = monthMap[parts[1]];
+                    if (month === undefined) month = parseInt(parts[1]) - 1;
+                    return new Date(year, month, day);
+                }
+            }
+            return new Date(str);
+        }
+
+        function parseToInputDate(dateStr) {
+            const d = parseDate(dateStr);
+            if (isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function recalculateAllVehicleStatuses() {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+
+            rawVehicles.forEach(v => {
+                const d = parseDate(v.jatuhTempo);
+                if (!d || isNaN(d.getTime())) {
+                    v.status = "Aman";
+                    v.keterangan = "Masa Pajak Aman";
+                    v.days = 999;
+                    return;
+                }
+                d.setHours(0,0,0,0);
+                const diffTime = d.getTime() - today.getTime();
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                v.days = diffDays;
+
+                if (diffDays < 0) {
+                    v.status = "Terlambat";
+                    v.keterangan = `Terlambat ${Math.abs(diffDays)} Hari`;
+                } else if (diffDays <= 14) {
+                    v.status = "Mendekati H-14";
+                    v.keterangan = `H-${diffDays} Jatuh Tempo`;
+                } else {
+                    v.status = "Aman";
+                    v.keterangan = `Aman (${diffDays} Hari)`;
+                }
+            });
+        }
+
+        function loadVehiclesFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    rawVehicles = JSON.parse(saved);
+                } else {
+                    rawVehicles = defaultVehicles;
+                }
+            } catch (e) {
+                rawVehicles = defaultVehicles;
+            }
+            recalculateAllVehicleStatuses();
+        }
+
+        function saveVehiclesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rawVehicles));
+            } catch (e) {
+                console.error("Gagal menyimpan ke localStorage:", e);
+            }
+        }
+
+        function manualSaveMasterData() {
+            saveVehiclesToStorage();
+            showToast("Data Tersimpan", "Perubahan data master berhasil disimpan ke penyimpanan lokal.", "success");
+        }
+
+        function filterByKpiStatus(statusVal) {
+            const statusSelect = document.getElementById('filter-status');
+            if (statusSelect) {
+                statusSelect.value = statusVal;
+                applyFilters();
+
+                let labelText = "Semua Kendaraan";
+                if (statusVal === "Terlambat") labelText = "Terlambat Bayar Pajak";
+                else if (statusVal === "Mendekati H-14") labelText = "Mendekati H-14";
+                else if (statusVal === "Urgent") labelText = "Total Perlu Diproses (Terlambat & H-14)";
+                else if (statusVal === "Aman") labelText = "Masa Pajak Aman";
+
+                showToast("Filter Diterapkan", `Tabel menampilkan: ${labelText}`, "info");
+
+                const tableContainer = document.getElementById('vehicle-table-body');
+                if (tableContainer) {
+                    tableContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
+        function applyFilters() {
+            const searchVal = document.getElementById('plate-search').value.trim().toLowerCase();
+            const jenisVal = document.getElementById('filter-jenis').value;
+            const statusVal = document.getElementById('filter-status').value;
+
+            filteredData = rawVehicles.filter(v => {
+                const matchSearch = !searchVal || v.plat.toLowerCase().includes(searchVal) || v.merk.toLowerCase().includes(searchVal) || v.rangka.toLowerCase().includes(searchVal);
+                const matchJenis = !jenisVal || v.jenis === jenisVal;
+                
+                let matchStatus = true;
+                if (statusVal === "Urgent") {
+                    matchStatus = (v.status === "Terlambat" || v.status === "Mendekati H-14");
+                } else if (statusVal) {
+                    matchStatus = (v.status === statusVal);
+                }
+
+                return matchSearch && matchJenis && matchStatus;
+            });
+
+            currentPage = 1;
+            renderTable();
+            renderFilterBadges(searchVal, jenisVal, statusVal);
+        }
+
+        function renderFilterBadges(search, jenis, status) {
+            const container = document.getElementById('active-filter-pills');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (search) container.innerHTML += `<span class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-md font-semibold border border-blue-200">Cari: "${search}"</span>`;
+            if (jenis) container.innerHTML += `<span class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-md font-semibold border border-blue-200">Jenis: ${jenis}</span>`;
+            if (status) {
+                let displayStatus = status;
+                if (status === 'Urgent') displayStatus = '⚡ Total Perlu Diproses (Terlambat & H-14)';
+                container.innerHTML += `<span class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-md font-semibold border border-blue-200">Status: ${displayStatus}</span>`;
+            }
+        }
+
+        function initKPIs() {
+            const totalUnits = rawVehicles.length;
+            const totalTax = rawVehicles.reduce((acc, curr) => acc + curr.pajak, 0);
+
+            const overdueItems = rawVehicles.filter(v => v.status === "Terlambat");
+            const overdueUnits = overdueItems.length;
+            const overdueTax = overdueItems.reduce((acc, curr) => acc + curr.pajak, 0);
+
+            const warningItems = rawVehicles.filter(v => v.status === "Mendekati H-14");
+            const warningUnits = warningItems.length;
+            const warningTax = warningItems.reduce((acc, curr) => acc + curr.pajak, 0);
+
+            const safeItems = rawVehicles.filter(v => v.status === "Aman");
+            const safeUnits = safeItems.length;
+            const safeTax = safeItems.reduce((acc, curr) => acc + curr.pajak, 0);
+
+            const urgentUnits = overdueUnits + warningUnits;
+            const urgentTax = overdueTax + warningTax;
+
+            document.getElementById('kpi-total-units').textContent = totalUnits;
+            document.getElementById('kpi-total-tax').textContent = formatRupiah(totalTax);
+
+            document.getElementById('kpi-overdue-units').textContent = overdueUnits;
+            document.getElementById('kpi-overdue-tax').textContent = formatRupiah(overdueTax);
+
+            document.getElementById('kpi-warning-units').textContent = warningUnits;
+            document.getElementById('kpi-warning-tax').textContent = formatRupiah(warningTax);
+
+            document.getElementById('kpi-urgent-units').textContent = urgentUnits;
+            document.getElementById('kpi-urgent-tax').textContent = formatRupiah(urgentTax);
+
+            document.getElementById('kpi-remaining-units').textContent = safeUnits;
+            document.getElementById('kpi-remaining-tax').textContent = formatRupiah(safeTax);
+
+            document.getElementById('total-count').textContent = totalUnits;
+            const totalBadge = document.getElementById('badge-total-komposisi');
+            if (totalBadge) totalBadge.textContent = `Total ${totalUnits} Kendaraan`;
+        }
+
+        function initCharts() {
+            if (chartTypeInstance) chartTypeInstance.destroy();
+            if (chartStatusInstance) chartStatusInstance.destroy();
+
+            const typeCounts = {};
+            rawVehicles.forEach(v => {
+                let typeKey = v.jenis;
+                if(typeKey.includes("Mini Bus")) typeKey = "Mini Bus";
+                else if(typeKey.includes("Micro Bus")) typeKey = "Micro Bus";
+                typeCounts[typeKey] = (typeCounts[typeKey] || 0) + 1;
+            });
+
+            if (typeof ChartDataLabels !== 'undefined' && typeof Chart !== 'undefined') {
+                Chart.register(ChartDataLabels);
+            }
+
+            const typeLabels = Object.keys(typeCounts).map(type => `${type} (${typeCounts[type]})`);
+
+            const ctxType = document.getElementById('typeChart').getContext('2d');
+            chartTypeInstance = new Chart(ctxType, {
+                type: 'doughnut',
+                data: {
+                    labels: typeLabels,
+                    datasets: [{
+                        data: Object.values(typeCounts),
+                        backgroundColor: ['#002B49', '#005691', '#0084C8', '#FFC72C', '#059669', '#D97706', '#DC2626', '#7C3AED'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } },
+                        datalabels: { display: false }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            const overdueTax = rawVehicles.filter(v => v.status === "Terlambat").reduce((acc, curr) => acc + curr.pajak, 0);
+            const warningTax = rawVehicles.filter(v => v.status === "Mendekati H-14").reduce((acc, curr) => acc + curr.pajak, 0);
+            const safeTax = rawVehicles.filter(v => v.status === "Aman").reduce((acc, curr) => acc + curr.pajak, 0);
+
+            const totalStatusTax = overdueTax + warningTax + safeTax;
+            const pctOverdue = totalStatusTax > 0 ? ((overdueTax / totalStatusTax) * 100).toFixed(1) : "0.0";
+            const pctWarning = totalStatusTax > 0 ? ((warningTax / totalStatusTax) * 100).toFixed(1) : "0.0";
+            const pctSafe = totalStatusTax > 0 ? ((safeTax / totalStatusTax) * 100).toFixed(1) : "0.0";
+
+            const ctxStatus = document.getElementById('statusChart').getContext('2d');
+            chartStatusInstance = new Chart(ctxStatus, {
+                type: 'bar',
+                data: {
+                    labels: [`Terlambat (${pctOverdue}%)`, `Mendekati H-14 (${pctWarning}%)`, `Aman (${pctSafe}%)`],
+                    datasets: [{
+                        label: 'Estimasi Beban Pajak',
+                        data: [overdueTax, warningTax, safeTax],
+                        backgroundColor: ['#EF4444', '#F59E0B', '#10B981'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 25 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) { return ` Estimasi Pajak: ${formatRupiah(context.raw)}`; }
+                            }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            formatter: function(value) {
+                                if (value >= 1000000) return 'Rp ' + (value / 1000000).toFixed(1) + ' Jt';
+                                else if (value >= 1000) return 'Rp ' + (value / 1000).toFixed(0) + ' Rb';
+                                else if (value === 0) return 'Rp 0';
+                                return 'Rp ' + value;
+                            },
+                            font: { weight: 'bold', size: 10 },
+                            color: '#475569'
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: { callback: function(value) { return 'Rp ' + (value / 1000000).toFixed(1) + ' Jt'; } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function handlePlateSearch(query) {
+            const clearBtn = document.getElementById('btn-clear-search');
+            if (query.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            filterSuggestions(query);
+            applyFilters();
+        }
+
+        function clearSearch() {
+            document.getElementById('plate-search').value = '';
+            document.getElementById('btn-clear-search').classList.add('hidden');
+            hidePlateSuggestions();
+            applyFilters();
+        }
+
+        function getStatusBadgeStyle(status) {
+            if (status === 'Terlambat') return 'bg-red-100 text-red-700';
+            if (status === 'Mendekati H-14') return 'bg-amber-100 text-amber-700';
+            return 'bg-emerald-100 text-emerald-700';
+        }
+
+        function filterSuggestions(query) {
+            const container = document.getElementById('plate-suggestions');
+            if (!container) return;
+            if (!query || query.trim() === '') {
+                populateAutoSuggest();
+                return;
+            }
+            const q = query.toLowerCase();
+            const matches = rawVehicles.filter(v => 
+                v.plat.toLowerCase().includes(q) || 
+                v.merk.toLowerCase().includes(q) || 
+                v.rangka.toLowerCase().includes(q)
+            );
+
+            if (matches.length === 0) {
+                container.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Data tidak ditemukan.</div>`;
+                container.classList.remove('hidden');
+                return;
+            }
+
+            container.innerHTML = matches.map(v => `
+                <div onclick="selectPlateSuggestion('${v.plat}')" class="p-2.5 hover:bg-slate-50 cursor-pointer border-b border-slate-100 flex items-center justify-between transition-colors">
+                    <div class="flex items-center space-x-2">
+                        <span class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 rounded border border-slate-300">${v.plat}</span>
+                        <span class="text-xs text-slate-600 truncate max-w-[200px]">${v.merk}</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${getStatusBadgeStyle(v.status)}">
+                        ${v.keterangan}
+                    </span>
+                </div>
+            `).join('');
+            container.classList.remove('hidden');
+        }
+
+        function populateAutoSuggest() {
+            const container = document.getElementById('plate-suggestions');
+            if (!container) return;
+            container.innerHTML = rawVehicles.slice(0, 10).map(v => `
+                <div onclick="selectPlateSuggestion('${v.plat}')" class="p-2.5 hover:bg-slate-50 cursor-pointer border-b border-slate-100 flex items-center justify-between transition-colors">
+                    <div class="flex items-center space-x-2">
+                        <span class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 rounded border border-slate-300">${v.plat}</span>
+                        <span class="text-xs text-slate-600 truncate max-w-[200px]">${v.merk}</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${getStatusBadgeStyle(v.status)}">
+                        ${v.keterangan}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function showPlateSuggestions() { filterSuggestions(document.getElementById('plate-search').value); }
+        
+        function hidePlateSuggestions() {
+            setTimeout(() => { 
+                const el = document.getElementById('plate-suggestions');
+                if (el) el.classList.add('hidden'); 
+            }, 200);
+        }
+
+        function selectPlateSuggestion(plat) {
+            const searchInput = document.getElementById('plate-search');
+            searchInput.value = plat;
+            document.getElementById('btn-clear-search').classList.remove('hidden');
+            hidePlateSuggestions();
+            applyFilters();
+            
+            const tableSection = document.getElementById('vehicle-table-body');
+            if (tableSection) {
+                tableSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function setupOutsideClickForSuggest() {
+            document.addEventListener('click', (e) => {
+                const searchBox = document.getElementById('plate-search');
+                const suggestBox = document.getElementById('plate-suggestions');
+                if (searchBox && suggestBox && !searchBox.contains(e.target) && !suggestBox.contains(e.target)) {
+                    suggestBox.classList.add('hidden');
+                }
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('plate-search').value = '';
+            document.getElementById('filter-jenis').value = '';
+            document.getElementById('filter-status').value = '';
+            document.getElementById('btn-clear-search').classList.add('hidden');
+            applyFilters();
+            showToast("Filter Direset", "Menampilkan seluruh data kendaraan.", "info");
+        }
+
+        function changePageSize(val) {
+            pageSize = parseInt(val);
+            currentPage = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('vehicle-table-body');
+            document.getElementById('displayed-count').textContent = filteredData.length;
+
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="py-12 text-center text-slate-500">
+                            <div class="flex flex-col items-center justify-center space-y-2">
+                                <i class="fa-solid fa-magnifying-glass text-3xl text-slate-300"></i>
+                                <p class="font-bold text-sm">Tidak Ada Kendaraan Ditemukan</p>
+                                <p class="text-xs text-slate-400">Silakan sesuaikan filter pencarian.</p>
+                                <button onclick="resetFilters()" class="mt-2 px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded text-xs transition-colors">Reset Filter</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('table-sum-tax').textContent = "Rp0";
+                document.getElementById('pagination-info').textContent = "Menampilkan 0 data";
+                document.getElementById('pagination-controls').innerHTML = '';
+                return;
+            }
+
+            const totalItems = filteredData.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, totalItems);
+            const paginatedItems = filteredData.slice(startIndex, endIndex);
+
+            const currentTaxSum = filteredData.reduce((acc, curr) => acc + curr.pajak, 0);
+            document.getElementById('table-sum-tax').textContent = formatRupiah(currentTaxSum);
+
+            tbody.innerHTML = paginatedItems.map((item, idx) => {
+                const globalIndex = startIndex + idx + 1;
+                
+                let statusClasses = "";
+                let iconClass = "";
+                
+                if (item.status === "Terlambat") {
+                    statusClasses = "bg-red-50 text-red-700 border-red-200";
+                    iconClass = "fa-triangle-exclamation text-red-500";
+                } else if (item.status === "Mendekati H-14") {
+                    statusClasses = "bg-amber-50 text-amber-700 border-amber-300";
+                    iconClass = "fa-bell text-amber-500";
+                } else {
+                    statusClasses = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                    iconClass = "fa-circle-check text-emerald-500";
+                }
+                
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors border-b border-slate-100">
+                        <td class="py-3 px-3 text-center font-bold text-slate-500">${globalIndex}</td>
+                        <td class="py-3 px-3 font-medium text-slate-700">${item.jenis}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="font-mono font-bold text-[11px] bg-slate-800 text-unesa-gold px-2 py-1 rounded shadow-sm inline-block">
+                                ${item.plat}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 font-mono text-[10px] text-slate-500">${item.rangka || '-'}</td>
+                        <td class="py-3 px-3 font-medium text-slate-800 max-w-[200px]">
+                            <div class="truncate text-[11px]" title="${item.merk}">${item.merk}</div>
+                        </td>
+                        <td class="py-3 px-3 font-semibold text-slate-700 text-center whitespace-nowrap">${item.jatuhTempo}</td>
+                        <td class="py-3 px-3">
+                            <div class="px-2 py-1.5 rounded-md text-[10px] font-bold border flex items-center gap-1.5 ${statusClasses} shadow-sm w-fit">
+                                <i class="fa-solid ${iconClass}"></i>
+                                ${item.keterangan}
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap">
+                            ${formatRupiah(item.pajak)}
+                        </td>
+                        <td class="py-3 px-3 text-center no-print whitespace-nowrap">
+                            <div class="flex items-center justify-center space-x-1.5">
+                                <button onclick="openEditVehicleModal(${item.no})" 
+                                        class="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-unesa-blue text-slate-600 hover:text-white rounded text-[11px] transition-colors border border-slate-200 hover:border-unesa-blue" 
+                                        title="Edit Data">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button onclick="openSingleEmailModal(${item.no})" 
+                                        class="w-7 h-7 flex items-center justify-center bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white rounded text-[11px] transition-colors border border-amber-200 hover:border-amber-500" 
+                                        title="Kirim Email">
+                                    <i class="fa-solid fa-envelope"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            renderPaginationControls(totalPages, totalItems, startIndex + 1, endIndex);
+        }
+
+        function renderPaginationControls(totalPages, totalItems, from, to) {
+            document.getElementById('pagination-info').textContent = `Menampilkan ${from} - ${to} dari ${totalItems} data`;
+
+            const container = document.getElementById('pagination-controls');
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = `
+                <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                </button>
+            `;
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    html += `
+                        <button onclick="goToPage(${i})" class="w-7 h-7 flex items-center justify-center rounded text-xs font-bold ${currentPage === i ? 'bg-unesa-navy text-white shadow-sm' : 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-600'}">
+                            ${i}
+                        </button>
+                    `;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    html += `<span class="px-1 text-slate-400">...</span>`;
+                }
+            }
+
+            html += `
+                <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderTable();
+        }
+
+        function openAddVehicleModal() {
+            document.getElementById('edit-vehicle-no').value = '';
+            document.getElementById('crud-modal-title').textContent = 'Tambah Data Kendaraan Baru';
+            document.getElementById('crud-modal-icon').className = 'fa-solid fa-circle-plus';
+            
+            document.getElementById('form-jenis').value = 'Sepeda Motor';
+            document.getElementById('form-plat').value = '';
+            document.getElementById('form-rangka').value = '';
+            document.getElementById('form-merk').value = '';
+            document.getElementById('form-jatuh-tempo').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('form-pajak').value = '';
+
+            document.getElementById('crudModal').classList.remove('hidden');
+        }
+
+        function openEditVehicleModal(no) {
+            const vehicle = rawVehicles.find(v => v.no === no);
+            if (!vehicle) return;
+
+            document.getElementById('edit-vehicle-no').value = vehicle.no;
+            document.getElementById('crud-modal-title').textContent = `Edit Data - ${vehicle.plat}`;
+            document.getElementById('crud-modal-icon').className = 'fa-solid fa-pen-to-square';
+
+            document.getElementById('form-jenis').value = vehicle.jenis;
+            document.getElementById('form-plat').value = vehicle.plat;
+            document.getElementById('form-rangka').value = vehicle.rangka || '';
+            document.getElementById('form-merk').value = vehicle.merk;
+            document.getElementById('form-jatuh-tempo').value = parseToInputDate(vehicle.jatuhTempo);
+            document.getElementById('form-pajak').value = vehicle.pajak;
+
+            document.getElementById('crudModal').classList.remove('hidden');
+        }
+
+        function closeCrudModal() {
+            document.getElementById('crudModal').classList.add('hidden');
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const editNo = document.getElementById('edit-vehicle-no').value;
+            const jenis = document.getElementById('form-jenis').value;
+            const plat = document.getElementById('form-plat').value.trim().toUpperCase();
+            const rangka = document.getElementById('form-rangka').value.trim();
+            const merk = document.getElementById('form-merk').value.trim();
+            const jatuhTempoVal = document.getElementById('form-jatuh-tempo').value;
+            const pajakVal = parseFloat(document.getElementById('form-pajak').value) || 0;
+
+            const parsedJatuhTempo = new Date(jatuhTempoVal);
+            const options = { day: '2-digit', month: 'short', year: 'numeric' };
+            const formattedJatuhTempo = parsedJatuhTempo.toLocaleDateString('id-ID', options).replace(/ /g, '-');
+
+            if (editNo) {
+                const index = rawVehicles.findIndex(v => v.no === parseInt(editNo));
+                if (index !== -1) {
+                    rawVehicles[index].jenis = jenis;
+                    rawVehicles[index].plat = plat;
+                    rawVehicles[index].rangka = rangka;
+                    rawVehicles[index].merk = merk;
+                    rawVehicles[index].jatuhTempo = formattedJatuhTempo;
+                    rawVehicles[index].pajak = pajakVal;
+                    showToast("Data Diperbarui", `Pajak kendaraan ${plat} berhasil diedit & disimpan.`, "success");
+                }
+            } else {
+                const newNo = rawVehicles.length > 0 ? Math.max(...rawVehicles.map(v => v.no)) + 1 : 1;
+                rawVehicles.push({
+                    no: newNo,
+                    jenis,
+                    plat,
+                    rangka: rangka || '-',
+                    merk,
+                    jatuhTempo: formattedJatuhTempo,
+                    pengingat: formattedJatuhTempo,
+                    keterangan: '',
+                    status: '',
+                    days: 0,
+                    pajak: pajakVal
+                });
+                showToast("Data Ditambahkan", `Kendaraan ${plat} berhasil ditambahkan & disimpan.`, "success");
+            }
+
+            saveVehiclesToStorage();
+            closeCrudModal();
+            refreshDashboardData();
+        }
+
+        function refreshDashboardData() {
+            recalculateAllVehicleStatuses();
+            initKPIs();
+            applyFilters();
+            initCharts();
+            populateAutoSuggest();
+        }
+
+        function openBatchEmailModal() {
+            const urgentItems = filteredData.filter(v => v.status === "Terlambat" || v.status === "Mendekati H-14");
+            const urgentTaxSum = urgentItems.reduce((acc, curr) => acc + curr.pajak, 0);
+            
+            const overdueCount = urgentItems.filter(v => v.status === "Terlambat").length;
+            const warningCount = urgentItems.filter(v => v.status === "Mendekati H-14").length;
+
+            const currentTo = document.getElementById('modal-to').value || '(isi sesuai email yang ditulis di penerima)';
+
+            const emailText = `Yth. ${currentTo}
+Direktorat Aset Universitas Negeri Surabaya (UNESA)
+
+Dengan hormat,
+Berikut Laporan Pajak Kendaraan Dinas Bermotor Direktorat Aset Unesa yang memerlukan perhatian (Terlambat & Mendekati Jatuh Tempo).
+
+==================================================
+RINGKASAN STATUS PAJAK KENDARAAN
+==================================================
+- Total Data Difilter               : ${filteredData.length} Unit
+- Kendaraan Terlambat Bayar         : ${overdueCount} Unit
+- Kendaraan Mendekati Jatuh Tempo   : ${warningCount} Unit
+- Perkiraan Total Pajak Diperlukan  : ${formatRupiah(urgentTaxSum)}
+
+----------------------------------------------------------------------------------------------------
+NO | PLAT NOMOR   | JENIS KENDARAAN       | JATUH TEMPO  | STATUS KETERLAMBATAN      | PAJAK
+----------------------------------------------------------------------------------------------------
+${urgentItems.slice(0, 15).map((v, i) => 
+  `${(i+1).toString().padStart(2, ' ')} | ${v.plat.padEnd(12, ' ')} | ${v.jenis.padEnd(21, ' ')} | ${v.jatuhTempo.padEnd(12, ' ')} | ${v.keterangan.padEnd(25, ' ')} | ${formatRupiah(v.pajak)}`
+).join('\n')}
+${urgentItems.length > 15 ? `... dan ${urgentItems.length - 15} kendaraan lainnya.` : ''}
+${urgentItems.length === 0 ? 'TIDAK ADA KENDARAAN YANG TERLAMBAT ATAU MENDEKATI JATUH TEMPO.' : ''}
+
+Pengirim: hariantiagustin@unesa.ac.id
+Penerima: ${currentTo}
+Waktu Sistem: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+
+Direktorat Aset UNESA.`;
+
+            document.getElementById('modal-body').value = emailText;
+            document.getElementById('emailModal').classList.remove('hidden');
+        }
+
+        function openSingleEmailModal(vehicleNo) {
+            const v = rawVehicles.find(item => item.no === vehicleNo);
+            if (!v) return;
+
+            const currentTo = document.getElementById('modal-to').value || '(isi sesuai email yang ditulis di penerima)';
+
+            const emailText = `Yth. ${currentTo}
+Direktorat Aset Universitas Negeri Surabaya (UNESA)
+
+Dengan hormat,
+Berikut Rincian Pajak Kendaraan Dinas Bermotor Direktorat Aset Unesa untuk plat nomor ${v.plat}.
+
+==================================================
+DETAIL KENDARAAN
+==================================================
+1. Jenis Kendaraan                  : ${v.jenis}
+2. Plat Nomor                       : ${v.plat}
+3. Nomor Rangka                     : ${v.rangka}
+4. Tipe / Merk                      : ${v.merk}
+5. Jatuh Tempo Pada                 : ${v.jatuhTempo}
+6. Status Keterlambatan             : ${v.keterangan} (${v.status})
+7. Estimasi Total Pajak             : ${formatRupiah(v.pajak)}
+
+Mohon untuk segera ditindaklanjuti.
+
+Pengirim: hariantiagustin@unesa.ac.id
+Penerima: ${currentTo}
+
+Direktorat Aset UNESA.`;
+
+            document.getElementById('modal-body').value = emailText;
+            document.getElementById('emailModal').classList.remove('hidden');
+        }
+
+        function closeEmailModal() {
+            document.getElementById('emailModal').classList.add('hidden');
+        }
+
+        function updateEmailDraft() {
+            const toEmail = document.getElementById('modal-to').value || '(isi sesuai email yang ditulis di penerima)';
+            let body = document.getElementById('modal-body').value;
+            body = body.replace(/^Yth\..*$/m, `Yth. ${toEmail}`);
+            body = body.replace(/^Penerima:.*$/m, `Penerima: ${toEmail}`);
+            document.getElementById('modal-body').value = body;
+        }
+
+        function copyEmailText() {
+            const text = document.getElementById('modal-body').value;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Berhasil Disalin!", "Teks draf email telah disalin ke clipboard.", "success");
+            } catch (err) {
+                showToast("Gagal Menyalin", "Silakan salin teks secara manual.", "error");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function triggerSimulatedSend() {
+            const toEmail = document.getElementById('modal-to').value;
+            const subject = encodeURIComponent(document.getElementById('modal-subject').value);
+            const body = encodeURIComponent(document.getElementById('modal-body').value);
+
+            window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
+            showToast("Membuka Client Email", `Draf notifikasi dikirim ke ${toEmail}`, "success");
+            setTimeout(() => { closeEmailModal(); }, 1000);
+        }
+
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast("Error", "Library Excel belum siap. Silakan coba lagi.", "error");
+                return;
+            }
+
+            const excelData = filteredData.map((v, index) => ({
+                "No": index + 1,
+                "Jenis Kendaraan": v.jenis,
+                "Plat Nomor": v.plat,
+                "No Rangka": v.rangka || '-',
+                "Tipe / Merk": v.merk,
+                "Jatuh Tempo": v.jatuhTempo,
+                "Keterangan Status": v.keterangan,
+                "Kategori Status": v.status,
+                "Selisih Hari": v.days,
+                "Total Pajak Terakhir (IDR)": v.pajak
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            worksheet['!cols'] = [
+                { wch: 6 }, { wch: 28 }, { wch: 15 }, { wch: 22 }, 
+                { wch: 35 }, { wch: 16 }, { wch: 28 }, { wch: 18 }, 
+                { wch: 14 }, { wch: 25 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Pajak Kendaraan UNESA");
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const fileName = `DATA_PAJAK_KENDARAAN_UNESA_${dateStr}.xlsx`;
+
+            XLSX.writeFile(workbook, fileName);
+            showToast("Ekspor Excel Berhasil", `${filteredData.length} data diekspor.`, "success");
+        }
+
+        function showToast(title, message, type = "info") {
+            const toast = document.getElementById('toast');
+            const toastTitle = document.getElementById('toast-title');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            if (!toast) return;
+
+            toastTitle.textContent = title;
+            toastMsg.textContent = message;
+
+            if (type === "success") {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+                toast.classList.replace('border-slate-700', 'border-emerald-600');
+            } else if (type === "error") {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-xmark text-red-400"></i>`;
+                toast.classList.replace('border-slate-700', 'border-red-600');
+            } else {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-info text-amber-400"></i>`;
+                toast.classList.replace('border-slate-700', 'border-amber-600');
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+                
+                setTimeout(() => {
+                    toast.classList.remove('border-emerald-600', 'border-red-600', 'border-amber-600');
+                    toast.classList.add('border-slate-700');
+                }, 300);
+            }, 3500);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const dateHeader = document.getElementById('header-current-date');
+            if (dateHeader) {
+                dateHeader.textContent = new Date().toLocaleDateString('id-ID', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                });
+            }
+
+            loadVehiclesFromStorage();
+            initKPIs();
+            applyFilters();
+            initCharts();
+            populateAutoSuggest();
+            setupOutsideClickForSuggest();
+        });
+    </script>
+</body>
+</html>
